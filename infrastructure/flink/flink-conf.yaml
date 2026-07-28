@@ -1,0 +1,10 @@
+jobmanager.rpc.address: jobmanager
+taskmanager.numberOfTaskSlots: 4
+parallelism.default: 4
+cluster.evenly-spread-out-slots: true
+state.checkpoints.dir: file:///opt/flink/checkpoints
+execution.checkpointing.interval: 30000
+execution.checkpointing.min-pause: 10000
+state.checkpoints.num-retained: 2
+jobmanager.memory.process.size: 1024m
+taskmanager.memory.process.size: 2048m

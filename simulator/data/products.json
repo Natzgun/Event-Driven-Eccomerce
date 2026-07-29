@@ -1,0 +1,74 @@
+[
+  {
+    "product_id": "PROD001",
+    "category": "technology",
+    "price": 999.99,
+    "name": "Smartphone XYZ Pro"
+  },
+  {
+    "product_id": "PROD002",
+    "category": "technology",
+    "price": 1299.00,
+    "name": "Laptop UltraBook 14"
+  },
+  {
+    "product_id": "PROD003",
+    "category": "technology",
+    "price": 249.50,
+    "name": "Wireless Noise-Canceling Headphones"
+  },
+  {
+    "product_id": "PROD004",
+    "category": "technology",
+    "price": 199.99,
+    "name": "Smartwatch Gen 5"
+  },
+  {
+    "product_id": "PROD005",
+    "category": "home",
+    "price": 45.00,
+    "name": "Ceramic Coffee Mug Set"
+  },
+  {
+    "product_id": "PROD006",
+    "category": "home",
+    "price": 120.00,
+    "name": "Orthopedic Pillow"
+  },
+  {
+    "product_id": "PROD007",
+    "category": "home",
+    "price": 350.00,
+    "name": "Robot Vacuum Cleaner"
+  },
+  {
+    "product_id": "PROD008",
+    "category": "home",
+    "price": 89.99,
+    "name": "Blender 1000W"
+  },
+  {
+    "product_id": "PROD009",
+    "category": "clothing",
+    "price": 25.00,
+    "name": "Basic Cotton T-Shirt"
+  },
+  {
+    "product_id": "PROD010",
+    "category": "clothing",
+    "price": 75.00,
+    "name": "Slim Fit Jeans"
+  },
+  {
+    "product_id": "PROD011",
+    "category": "clothing",
+    "price": 120.00,
+    "name": "Running Shoes"
+  },
+  {
+    "product_id": "PROD012",
+    "category": "clothing",
+    "price": 150.00,
+    "name": "Winter Jacket"
+  }
+]

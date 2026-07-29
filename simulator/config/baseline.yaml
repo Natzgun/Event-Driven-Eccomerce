@@ -1,0 +1,16 @@
+simulation:
+  agents: 100
+  seed: 2026
+  virtual_start: "2026-07-25T00:00:00Z"
+  simulated_seconds_per_real_second: 432
+  duration_real_minutes: 10
+
+scenario:
+  name: "BASELINE"
+  arrival_multiplier: 1.0
+  purchase_multiplier: 1.0
+  category_weights:
+    technology: 1.0
+    home: 1.0
+    clothing: 1.0
+  payment_rejection_rate: 0.05

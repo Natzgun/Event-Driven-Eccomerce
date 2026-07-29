@@ -1,0 +1,16 @@
+simulation:
+  agents: 1000
+  seed: 2026
+  virtual_start: "2026-12-15T00:00:00Z"
+  simulated_seconds_per_real_second: 432
+  duration_real_minutes: 10
+
+scenario:
+  name: "CHRISTMAS"
+  arrival_multiplier: 2.0
+  purchase_multiplier: 1.3
+  category_weights:
+    technology: 1.2
+    home: 2.0
+    clothing: 1.5
+  payment_rejection_rate: 0.08

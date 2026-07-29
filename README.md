@@ -128,3 +128,15 @@ Para eliminar también todos los datos de Kafka y checkpoints de Flink:
 ```bash
 docker compose down -v
 ```
+
+## Levantar el Dashboard
+
+Para correr la interfaz gráfica (Next.js) que se conecta con el backend, abre una nueva terminal y ejecuta:
+
+```bash
+cd dashboard
+npm install
+npm run dev
+```
+
+El dashboard estará disponible en `http://localhost:3000`.

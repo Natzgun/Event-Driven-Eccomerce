@@ -1,9 +1,20 @@
 import { useEffect, useReducer, useRef } from "react";
 import { DashboardSnapshot } from "../lib/contracts";
 import { dashboardReducer, DashboardState } from "../lib/dashboard-reducer";
-import { fetchSnapshot } from "../lib/api";
+import { fetchSnapshot, normalizeSnapshot } from "../lib/api";
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8000/api/v1/ws/dashboard";
+function getWebSocketUrl(): string {
+  if (process.env.NEXT_PUBLIC_WS_URL) {
+    return process.env.NEXT_PUBLIC_WS_URL;
+  }
+
+  if (typeof window !== "undefined") {
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    return `${protocol}://${window.location.hostname}:8000/api/v1/ws/dashboard`;
+  }
+
+  return "ws://localhost:8000/api/v1/ws/dashboard";
+}
 
 export function useDashboardStream(initialSnapshot: DashboardSnapshot | null): DashboardState {
   const [state, dispatch] = useReducer(dashboardReducer, {
@@ -23,7 +34,7 @@ export function useDashboardStream(initialSnapshot: DashboardSnapshot | null): D
       if (wsRef.current?.readyState === WebSocket.OPEN) return;
       
       dispatch({ type: "SET_STATUS", payload: "reconnecting" });
-      const ws = new WebSocket(WS_URL);
+      const ws = new WebSocket(getWebSocketUrl());
       wsRef.current = ws;
 
       ws.onopen = async () => {
@@ -42,7 +53,7 @@ export function useDashboardStream(initialSnapshot: DashboardSnapshot | null): D
         if (!isMounted) return;
         try {
           // Etapa 11.2.3: "FastAPI envia snapshots completos de reemplazo con contrato versionado."
-          const data = JSON.parse(event.data) as DashboardSnapshot;
+          const data = normalizeSnapshot(JSON.parse(event.data));
           dispatch({ type: "SET_SNAPSHOT", payload: data });
         } catch (err) {
           console.error("Error parsing websocket message", err);

@@ -74,9 +74,9 @@ export interface DashboardSnapshot {
     conversion_rate: number;
     total_purchases: number;
   };
-  events_by_type: Record<EventType, number>;
-  events_by_source?: Record<EventSource, number>;
-  audiences: Record<AudienceType, number>;
+  events_by_type: Record<string, number>;
+  events_by_source?: Record<string, number>;
+  audiences: Record<string, number>;
   top_visited_products: Array<{ product_id: string; count: number }>;
   top_purchased_products: Array<{ product_id: string; count: number }>;
   purchases_by_region: Array<{ city: string; amount: number; count: number }>;
@@ -85,4 +85,25 @@ export interface DashboardSnapshot {
     purchases: Array<{ timestamp: string; amount: number }>;
   };
   alerts: Array<AlertEvent>;
+}
+
+export function createEmptySnapshot(): DashboardSnapshot {
+  return {
+    scenario: "BASELINE",
+    virtual_clock: new Date().toISOString(),
+    metrics: {
+      active_users: 0,
+      events_per_second: 0,
+      conversion_rate: 0,
+      total_purchases: 0,
+    },
+    events_by_type: {},
+    events_by_source: {},
+    audiences: {},
+    top_visited_products: [],
+    top_purchased_products: [],
+    purchases_by_region: [],
+    trends: { events: [], purchases: [] },
+    alerts: [],
+  };
 }

@@ -1,9 +1,6 @@
 [project]
 name = "simulator"
 version = "0.1.0"
-
-[tool.pytest.ini_options]
-pythonpath = ["."]
 description = "Simulador de clientes virtuales para el e-commerce"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,3 +11,6 @@ dependencies = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
 ]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

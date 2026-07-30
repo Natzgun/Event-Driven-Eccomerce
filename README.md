@@ -1,16 +1,22 @@
 # Event Platform
 
-Kafka y Flink se ejecutan con Docker Compose. FastAPI se ejecuta localmente.
+Kafka y Flink se ejecutan con Docker Compose. FastAPI, el simulador y el
+dashboard se ejecutan localmente.
 
 ## Requisitos
 
 - Docker con Docker Compose
 - Python 3.11
 - [`uv`](https://docs.astral.sh/uv/)
+- [Bun](https://bun.sh/)
 
-## Levantar el proyecto
+## Levantar todo
 
-Desde la raiz del repositorio:
+Ejecuta cada bloque en una terminal distinta.
+
+### 1. Kafka y Flink
+
+Desde la raíz del repositorio:
 
 ```bash
 docker compose up -d --build
@@ -23,15 +29,15 @@ docker compose ps
 ```
 
 Compose crea los topics y envía automáticamente el job de PyFlink. Comprueba
-que `event-platform-flink-job` aparezca como `RUNNING` en:
+que `event-platform-flink-job` aparezca como `RUNNING` en el panel de Flink:
 
 ```text
 http://localhost:8081
 ```
 
-## Levantar FastAPI
+### 2. FastAPI
 
-En otra terminal:
+En otra terminal, desde la raíz del repositorio:
 
 ```bash
 cd backend
@@ -46,6 +52,35 @@ curl http://localhost:8000/api/v1/health/ready
 ```
 
 Debe responder con `"status":"ready"` y `"kafka":true`.
+
+### 3. Simulador
+
+En otra terminal:
+
+```bash
+cd simulator
+uv sync
+uv run python -m src.main --scenario baseline --agents 100
+```
+
+Escenarios disponibles: `baseline`, `black_friday` y `christmas`.
+Puedes cambiar la cantidad de agentes con `--agents`.
+
+### 4. Dashboard
+
+En otra terminal:
+
+```bash
+cd dashboard
+bun install
+bun dev
+```
+
+Abre `http://localhost:3000`.
+
+El dashboard publica snapshots consolidados cada 10 segundos. EPS y eventos
+aparecen después de aproximadamente 10-20 segundos; las métricas con ventanas
+de un minuto aparecen después de cerrar la primera ventana.
 
 ## Endpoints para los bots
 
@@ -129,14 +164,14 @@ Para eliminar también todos los datos de Kafka y checkpoints de Flink:
 docker compose down -v
 ```
 
-## Levantar el Dashboard
+## Reinicio limpio
 
-Para correr la interfaz gráfica (Next.js) que se conecta con el backend, abre una nueva terminal y ejecuta:
+Usa este comando cuando quieras eliminar eventos, offsets y checkpoints
+anteriores antes de comenzar una simulación nueva:
 
 ```bash
-cd dashboard
-npm install
-npm run dev
+docker compose down -v
+docker compose up -d --build
 ```
 
-El dashboard estará disponible en `http://localhost:3000`.
+Después vuelve a iniciar FastAPI, el simulador y el dashboard en ese orden.

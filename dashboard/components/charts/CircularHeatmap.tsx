@@ -36,7 +36,6 @@ export function CircularHeatmap({ data }: Props) {
           data={chartData}
         >
           <RadialBar
-            minAngle={15}
             label={{ position: 'insideStart', fill: '#fff', fontSize: 11, fontWeight: 'bold' }}
             background={{ fill: 'rgba(255, 255, 255, 0.05)' }}
             dataKey="value"

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { DashboardSnapshot, EventType } from "../../lib/contracts";
+import { DashboardSnapshot, EventType, createEmptySnapshot } from "../../lib/contracts";
 import { useDashboardStream } from "../../hooks/use-dashboard-stream";
 import { CircularHeatmap } from "../charts/CircularHeatmap";
 import { TrendAreaChart } from "../charts/TrendAreaChart";
@@ -11,77 +11,6 @@ import { AlertFeed } from "./AlertFeed";
 interface Props {
   initialSnapshot: DashboardSnapshot | null;
 }
-
-
-const MOCK_SNAPSHOT: DashboardSnapshot = {
-  scenario: "BLACK_FRIDAY",
-  virtual_clock: "2026-11-27T14:35:00Z",
-  metrics: {
-    active_users: 1452,
-    events_per_second: 543.8,
-    conversion_rate: 0.125, // 12.5%
-    total_purchases: 893,
-  },
-  events_by_type: {
-    VIEW_PRODUCT: 12450,
-    SEARCH_PRODUCT: 8300,
-    ADD_TO_CART: 3420,
-    COMPARE_PRODUCTS: 2100,
-    START_CHECKOUT: 1400,
-    PURCHASE: 893,
-    LOGIN: 850,
-    REMOVE_FROM_CART: 450,
-    LOGOUT: 210,
-    PAYMENT_REJECTED: 45,
-  },
-  events_by_source: {
-    web: 15420,
-    mobile: 12300,
-    pos: 2400
-  },
-  audiences: {
-    EXPLORER: 1250,
-    TECH_INTERESTED: 840,
-    HIGH_PURCHASE_INTENT: 450,
-    CART_ABANDONER: 320,
-    INDECISIVE: 210,
-    FREQUENT_CUSTOMER: 180,
-    PREMIUM_CUSTOMER: 95,
-    CHURN_RISK: 45,
-    NIGHT_BUYER: 12,
-  },
-  top_visited_products: [
-    { product_id: "PROD-X7-PRO", count: 3240 },
-    { product_id: "SMART-WATCH-S2", count: 2850 },
-    { product_id: "NOISE-CANC-HEADPH", count: 2100 },
-    { product_id: "GAMING-MOUSE-V3", count: 1840 },
-    { product_id: "4K-MONITOR-32", count: 1250 }
-  ],
-  top_purchased_products: [
-    { product_id: "SMART-WATCH-S2", count: 150 },
-    { product_id: "PROD-X7-PRO", count: 124 },
-    { product_id: "NOISE-CANC-HEADPH", count: 85 },
-    { product_id: "GAMING-MOUSE-V3", count: 62 },
-    { product_id: "USB-C-HUB", count: 45 }
-  ],
-  purchases_by_region: [],
-  trends: {
-    events: [
-      { timestamp: "2026-11-27T14:30:00Z", count: 4500, amount: 8500 },
-      { timestamp: "2026-11-27T14:31:00Z", count: 4800, amount: 9200 },
-      { timestamp: "2026-11-27T14:32:00Z", count: 5200, amount: 11000 },
-      { timestamp: "2026-11-27T14:33:00Z", count: 6100, amount: 14500 },
-      { timestamp: "2026-11-27T14:34:00Z", count: 5800, amount: 12300 },
-      { timestamp: "2026-11-27T14:35:00Z", count: 6400, amount: 16800 },
-    ],
-    purchases: [] // Integrado dentro de events para el AreaChart unificado
-  },
-  alerts: [
-    { message_type: "ALERT", type: "PAYMENT_REJECTED_SPIKE", dimension: "global", severity: "WARNING", message: "Aumento inusual de pagos rechazados (35%)", timestamp: "2026-11-27T14:34:22Z" },
-    { message_type: "ALERT", type: "EPS_DROP", dimension: "POS", severity: "CRITICAL", message: "Caída drástica de tráfico en canal POS", timestamp: "2026-11-27T14:32:10Z" },
-    { message_type: "ALERT", type: "TRENDING_PRODUCT", dimension: "SMART-WATCH-S2", severity: "INFO", message: "Producto SMART-WATCH-S2 es trending topic actual", timestamp: "2026-11-27T14:30:05Z" }
-  ],
-};
 
 
 const EVENT_COLORS: Record<EventType, string> = {
@@ -99,9 +28,8 @@ const EVENT_COLORS: Record<EventType, string> = {
 
 export function RealtimeDashboard({ initialSnapshot }: Props) {
   const { snapshot: realSnapshot, status } = useDashboardStream(initialSnapshot);
-  
 
-  const snapshot = realSnapshot?.metrics ? realSnapshot : MOCK_SNAPSHOT;
+  const snapshot = realSnapshot ?? createEmptySnapshot();
 
   const statusIndicator = useMemo(() => {
     switch (status) {
@@ -110,7 +38,7 @@ export function RealtimeDashboard({ initialSnapshot }: Props) {
       case "reconnecting":
         return <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-400 rounded-full border border-amber-500/20 text-xs font-medium backdrop-blur-md shadow-[0_0_15px_rgba(245,158,11,0.2)]"><span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />Reconnecting</div>;
       case "disconnected":
-        return <div className="flex items-center gap-2 px-3 py-1 bg-rose-500/10 text-rose-400 rounded-full border border-rose-500/20 text-xs font-medium backdrop-blur-md shadow-[0_0_15px_rgba(244,63,94,0.2)]"><span className="w-2 h-2 rounded-full bg-rose-400" />Disconnected (Mock Data)</div>;
+        return <div className="flex items-center gap-2 px-3 py-1 bg-rose-500/10 text-rose-400 rounded-full border border-rose-500/20 text-xs font-medium backdrop-blur-md shadow-[0_0_15px_rgba(244,63,94,0.2)]"><span className="w-2 h-2 rounded-full bg-rose-400" />Disconnected</div>;
     }
   }, [status]);
 
@@ -135,13 +63,12 @@ export function RealtimeDashboard({ initialSnapshot }: Props) {
           </div>
           
           <div className="flex items-center gap-6">
-            <div className="text-right">
-              <div className="text-xs text-indigo-300 uppercase tracking-wider font-semibold mb-1">Active Scenario</div>
-              <div className="font-bold text-lg bg-gradient-to-r from-indigo-300 to-fuchsia-300 bg-clip-text text-transparent flex items-center justify-end gap-2">
-                <span className="w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse" />
-                {snapshot.scenario}
+             <div className="text-right">
+               <div className="text-xs text-indigo-300 uppercase tracking-wider font-semibold mb-1">Live Stream</div>
+                <div className="font-mono text-sm text-slate-200 bg-black/40 px-3 py-1.5 rounded-lg border border-white/5">
+                  Kafka + Flink via FastAPI
+                </div>
               </div>
-            </div>
             <div className="h-10 w-px bg-white/10" />
             <div className="text-right">
               <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold mb-1">Virtual Clock</div>

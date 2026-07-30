@@ -1,5 +1,6 @@
 import React from "react";
 import { TrendingUp, ShoppingBag } from "lucide-react";
+import { getProductName } from "../../lib/products";
 
 interface Product {
   product_id: string;
@@ -40,7 +41,7 @@ export function ProductLeaderboard({ products, type }: Props) {
                   {index + 1}
                 </div>
                 <div className="font-medium text-slate-300 text-sm group-hover:text-white transition-colors">
-                  {product.product_id}
+                  {getProductName(product.product_id)}
                 </div>
               </div>
               <div className="flex items-center gap-2">

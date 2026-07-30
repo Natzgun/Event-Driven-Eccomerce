@@ -23,7 +23,8 @@ class AnalyticsConsumer:
             *self.topics,
             bootstrap_servers=self.bootstrap_servers,
             group_id=self.group_id,
-            auto_offset_reset="earliest",
+            # The dashboard represents the current simulation, not historical replay.
+            auto_offset_reset="latest",
             enable_auto_commit=False,
             # Raw bytes — we decode manually for better error isolation
             value_deserializer=None,

@@ -62,9 +62,9 @@ def parse_event(data: str):
 
 
 class EventTimestampAssigner:
-    """Extracts event_time (ms since epoch) from CustomerEvent for watermarking."""
+    """Use ingestion time so old virtual scenarios remain streamable."""
     def extract_timestamp(self, value, record_timestamp: int) -> int:
-        return value.event_time
+        return value.ingested_at
 
 
 def main():
@@ -85,7 +85,7 @@ def main():
         "kafka-1:9092,kafka-2:9092,kafka-3:9092",
     )
     max_out_of_orderness_seconds = int(
-        os.environ.get("FLINK_MAX_OUT_OF_ORDERNESS_SECONDS", "120")
+        os.environ.get("FLINK_MAX_OUT_OF_ORDERNESS_SECONDS", "10")
     )
 
     # ── Source ───────────────────────────────────────────────────────────────
@@ -130,9 +130,9 @@ def main():
     alert_sink = create_alert_sink(bootstrap)
     dlq_sink = create_dlq_sink(bootstrap)
 
-    # events_per_second - tumbling 5s global
+    # events_per_second - tumbling 10s global
     (valid_stream
-      .window_all(TumblingEventTimeWindows.of(Time.seconds(5)))
+      .window_all(TumblingEventTimeWindows.of(Time.seconds(10)))
       .apply(EventsPerSecondFunction(), output_type=Types.STRING())
      .sink_to(metrics_sink))
 

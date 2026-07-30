@@ -105,7 +105,7 @@ def test_snapshot_replaces_window_collections_and_exposes_dashboard_metadata():
             dimension="global",
             value=3,
             window_end=first_window,
-            scenario="BASELINE",
+            scenario="BLACK_FRIDAY",
             extra={"events": 3, "purchases": 0, "amount": 0.0},
         ))
 
@@ -121,5 +121,39 @@ def test_snapshot_replaces_window_collections_and_exposes_dashboard_metadata():
         assert snapshot.virtual_time == second_window
         assert snapshot.scenario == "BLACK_FRIDAY"
         assert snapshot.data_status == "LIVE"
+
+    asyncio.run(run())
+
+
+def test_snapshot_resets_when_a_new_scenario_starts():
+    async def run():
+        service = SnapshotService()
+        old_window = datetime(2026, 11, 27, 10, 41, tzinfo=timezone.utc)
+        new_window = datetime(2026, 7, 25, 0, 1, tzinfo=timezone.utc)
+
+        await service.update_metric(MetricUpdate(
+            message_type="METRIC_UPDATE",
+            metric="events_by_type",
+            dimension="global",
+            value=10,
+            window_end=old_window,
+            scenario="BLACK_FRIDAY",
+            extra={"counts": {"PURCHASE": 10}, "sources": {"web": 10}},
+        ))
+        await service.update_metric(MetricUpdate(
+            message_type="METRIC_UPDATE",
+            metric="events_by_type",
+            dimension="global",
+            value=2,
+            window_end=new_window,
+            scenario="BASELINE",
+            extra={"counts": {"VIEW_PRODUCT": 2}, "sources": {"mobile": 2}},
+        ))
+
+        snapshot = await service.get_snapshot()
+        assert snapshot.scenario == "BASELINE"
+        assert snapshot.events_by_type == {"VIEW_PRODUCT": 2}
+        assert snapshot.events_by_source == {"mobile": 2}
+        assert snapshot.virtual_time == new_window
 
     asyncio.run(run())

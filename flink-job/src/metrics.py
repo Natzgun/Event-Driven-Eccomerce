@@ -34,7 +34,7 @@ def _message(metric, value, window, extra=None, dimension="global", scenario="BA
 # ─── Global (window_all) metric functions ────────────────────────────────────
 
 class EventsPerSecondFunction(AllWindowFunction):
-    """Tumbling 5s window_all -> emits events_per_second."""
+    """Tumbling 10s window_all -> emits events_per_second."""
 
     def apply(self, window, elements):
         count = 0
@@ -43,7 +43,7 @@ class EventsPerSecondFunction(AllWindowFunction):
             count += 1
             scenarios[e.scenario] = scenarios.get(e.scenario, 0) + 1
 
-        yield _message("events_per_second", count / 5.0, window, scenario=_scenario(scenarios))
+        yield _message("events_per_second", count / 10.0, window, scenario=_scenario(scenarios))
 
 
 class ActiveUsersFunction(AllWindowFunction):

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from .base import Agent, AgentState
 from .profiles import PROFILES, ProfileType
 
-def get_next_action(agent: Agent, current_time: datetime, scenario_config: Dict[str, Any], catalog: list) -> Tuple[str, Optional[Dict[str, Any]], datetime]:
+def get_next_action(agent: Agent, current_time: datetime, scenario_config: Dict[str, Any], catalog: list, engine_ref: Any = None) -> Tuple[str, Optional[Dict[str, Any]], datetime]:
     """
     Returns (event_type, payload_kwargs, next_action_time)
     """
@@ -78,9 +78,18 @@ def get_next_action(agent: Agent, current_time: datetime, scenario_config: Dict[
             return "PURCHASE", {"product_id": prod_id, "quantity": qty}, next_time
             
     elif agent.state == AgentState.COMPLETED:
-        # Agent is done for a while
-        agent.state = AgentState.IDLE
-        long_delay = timedelta(minutes=random.randint(60, 240)) # Wait hours before next session
-        return None, None, current_time + long_delay
+        # Agent is done, recycle to a new customer to maintain oscillating load
+        if engine_ref:
+            engine_ref.global_user_counter += 1
+            new_user_id = f"USR{engine_ref.global_user_counter:05d}"
+        else:
+            new_user_id = f"USR_{random.randint(10000, 99999)}"
+            
+        profiles = list(ProfileType)
+        new_profile = random.choice(profiles).value
+        agent.reset_as_new_customer(new_user_id, new_profile)
+        
+        short_delay = timedelta(seconds=random.randint(15, 60))
+        return None, None, current_time + short_delay
 
     return None, None, current_time + timedelta(seconds=10)

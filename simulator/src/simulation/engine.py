@@ -16,10 +16,13 @@ async def run_agent(agent: Agent, clock: VirtualClock, end_time: datetime, scena
     """
     Simulates a single agent's lifecycle until end_time.
     """
+    initial_stagger = random.uniform(0, 120)
+    await clock.sleep_until(clock.get_time() + timedelta(seconds=initial_stagger))
+
     while clock.get_time() < end_time:
         current_time = clock.get_time()
         
-        event_type, payload, next_time = get_next_action(agent, current_time, scenario_config, catalog)
+        event_type, payload, next_time = get_next_action(agent, current_time, scenario_config, catalog, engine_ref)
         
         # Publish event if action happened
         if event_type:
@@ -49,6 +52,7 @@ class Engine:
         self.scenario_config = scenario_config
         self.catalog = catalog
         self.num_agents = num_agents
+        self.global_user_counter = num_agents
         self.agents: List[Agent] = []
         self.total_events = 0
         self._running = False
@@ -76,6 +80,19 @@ class Engine:
             source = random.choice(sources)
             
             agent = Agent(user_id=user_id, profile_type=profile.value, source=source)
+            
+            r = random.random()
+            if r < 0.85:
+                agent.start_session()
+            elif r < 0.90:
+                agent.start_session()
+                agent.state = AgentState.CART
+                if self.catalog:
+                    prod = random.choice(self.catalog)
+                    agent.add_to_cart(prod["product_id"])
+            else:
+                agent.state = AgentState.COMPLETED
+                
             self.agents.append(agent)
             
             ground_truth.append({

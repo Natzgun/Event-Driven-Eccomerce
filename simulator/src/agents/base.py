@@ -41,3 +41,13 @@ class Agent:
             self.cart[product_id] = max(0, self.cart[product_id] - quantity)
             if self.cart[product_id] == 0:
                 del self.cart[product_id]
+
+    def reset_as_new_customer(self, new_user_id: str, new_profile_type: str):
+        self.user_id = new_user_id
+        self.profile_type = new_profile_type
+        
+        self.state = AgentState.IDLE
+        self.session_id = None
+        self.cart.clear()
+        self.views_this_session = 0
+        self.next_action_time = None

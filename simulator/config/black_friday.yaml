@@ -1,5 +1,5 @@
 simulation:
-  agents: 500
+  agents: 5000
   seed: 2026
   virtual_start: "2026-11-27T00:00:00Z"
   simulated_seconds_per_real_second: 432

@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from typing import Dict, Any
 
 from src.agents.base import Agent, AgentState
+from src.simulation.engine import Engine
+from unittest.mock import Mock
 from src.agents.policy import get_next_action
 from src.agents.profiles import ProfileType
 
@@ -91,3 +93,40 @@ def test_random_seed_determinism(catalog, scenario_config):
         seq2.append(evt)
         
     assert seq1 == seq2
+
+def test_initial_state_distribution(catalog, scenario_config):
+    # Test that initialize_agents randomly distributes agents correctly
+    engine = Engine(clock=Mock(), api_client=Mock(), scenario_config=scenario_config, catalog=catalog, num_agents=1000)
+    engine.initialize_agents()
+    
+    browsing_count = sum(1 for a in engine.agents if a.state == AgentState.BROWSING)
+    cart_count = sum(1 for a in engine.agents if a.state == AgentState.CART)
+    completed_count = sum(1 for a in engine.agents if a.state == AgentState.COMPLETED)
+    
+    # Check the approximate ranges (85%, 5%, 10%)
+    assert 800 <= browsing_count <= 900
+    assert 20 <= cart_count <= 80
+    assert 70 <= completed_count <= 130
+    assert engine.global_user_counter == 1000
+
+def test_agent_recycling(catalog, scenario_config):
+    # Test that COMPLETED agents are properly recycled with unique IDs and correct delays
+    engine_mock = Mock()
+    engine_mock.global_user_counter = 1000
+    
+    agent = Agent(user_id="USR0001", profile_type=ProfileType.COMPULSIVE.value, source="web")
+    agent.state = AgentState.COMPLETED
+    
+    current_time = datetime(2026, 1, 1, 12, 0, 0)
+    
+    event, payload, next_time = get_next_action(agent, current_time, scenario_config, catalog, engine_ref=engine_mock)
+    
+    assert event is None
+    assert agent.state == AgentState.IDLE
+    assert agent.user_id == "USR01001"
+    assert engine_mock.global_user_counter == 1001
+    assert agent.cart == {}
+    
+    # Check that delay is between 15 and 60 seconds
+    delay_seconds = (next_time - current_time).total_seconds()
+    assert 15 <= delay_seconds <= 60

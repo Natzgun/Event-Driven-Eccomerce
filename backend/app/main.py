@@ -22,9 +22,12 @@ handler.setFormatter(formatter)
 logging.basicConfig(level=logging.INFO, handlers=[handler])
 logger = logging.getLogger(__name__)
 
+
+SNAPSHOT_BROADCAST_INTERVAL_SECONDS = 10
+
+
 async def consumer_callback(app: FastAPI, data: dict):
     snapshot_service: SnapshotService = app.state.snapshot_service
-    ws_manager: WebSocketManager = app.state.websocket_manager
 
     msg_type = data.get("message_type")
     if not msg_type:
@@ -37,12 +40,27 @@ async def consumer_callback(app: FastAPI, data: dict):
             await snapshot_service.update_audience(AudienceMembership(**data))
         elif msg_type == "ALERT":
             await snapshot_service.update_alert(AlertEvent(**data))
-        
-        # Broadcast the updated snapshot to websockets
-        updated_snapshot = await snapshot_service.get_snapshot()
-        await ws_manager.broadcast(updated_snapshot.model_dump(mode="json"))
+
+        # The publisher coalesces all Kafka updates into one 10-second snapshot.
+        app.state.snapshot_dirty.set()
     except Exception as e:
         logger.error(f"Error processing consumer callback: {e}")
+
+
+async def snapshot_publisher(app: FastAPI):
+    """Publish one coherent dashboard snapshot per interval."""
+    snapshot_service: SnapshotService = app.state.snapshot_service
+    ws_manager: WebSocketManager = app.state.websocket_manager
+
+    while True:
+        await asyncio.sleep(SNAPSHOT_BROADCAST_INTERVAL_SECONDS)
+        if not app.state.snapshot_dirty.is_set():
+            continue
+
+        app.state.snapshot_dirty.clear()
+        snapshot = await snapshot_service.get_snapshot()
+        await ws_manager.broadcast(snapshot.model_dump(mode="json"))
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -61,6 +79,7 @@ async def lifespan(app: FastAPI):
     app.state.snapshot_service = snapshot_service
     app.state.websocket_manager = websocket_manager
     app.state.ingestion_service = ingestion_service
+    app.state.snapshot_dirty = asyncio.Event()
 
     # Initialize Consumer
     topics = [
@@ -81,6 +100,7 @@ async def lifespan(app: FastAPI):
         await consumer_callback(app, data)
 
     consumer_task = asyncio.create_task(consumer.start(callback_wrapper))
+    snapshot_broadcast_task = asyncio.create_task(snapshot_publisher(app))
 
     yield
 
@@ -88,6 +108,9 @@ async def lifespan(app: FastAPI):
     consumer_task.cancel()
     with suppress(asyncio.CancelledError):
         await consumer_task
+    snapshot_broadcast_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await snapshot_broadcast_task
     await consumer.stop()
     await producer_registry.stop()
 

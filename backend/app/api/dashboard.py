@@ -15,7 +15,7 @@ async def websocket_dashboard(websocket: WebSocket):
     """
     WebSocket endpoint for real-time dashboard updates.
     - Sends current snapshot immediately on connect.
-    - Receives complete replacement snapshots after every analytical update.
+    - Receives consolidated replacement snapshots every 10 seconds.
     - Handles disconnections and slow clients gracefully.
     """
     ws_manager = websocket.app.state.websocket_manager

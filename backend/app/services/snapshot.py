@@ -15,6 +15,13 @@ class SnapshotService:
         self._latest_trend_end: datetime | None = None
         self._audience_memberships: set[tuple[str, str]] = set()
 
+    def _reset_for_scenario(self, scenario: str):
+        """Start a fresh dashboard timeline when a new simulation begins."""
+        self._snapshot = DashboardSnapshot(scenario=scenario)
+        self._metric_window_ends.clear()
+        self._latest_trend_end = None
+        self._audience_memberships.clear()
+
     @staticmethod
     def _metric_key(msg: MetricUpdate) -> str:
         if msg.metric == "temporal_trend" and msg.window_end:
@@ -23,6 +30,9 @@ class SnapshotService:
 
     async def update_metric(self, msg: MetricUpdate):
         async with self._lock:
+            if self._snapshot.data_status == "LIVE" and msg.scenario != self._snapshot.scenario:
+                self._reset_for_scenario(msg.scenario)
+
             now = datetime.now(timezone.utc)
             metric_key = self._metric_key(msg)
             last_window_end = self._metric_window_ends.get(metric_key)
@@ -95,7 +105,7 @@ class SnapshotService:
                     ]
                     self._snapshot.temporal_trend.append(entry)
                     self._snapshot.temporal_trend.sort(key=lambda value: value["window_end"] or "")
-                    # Keep last 60 windows (1 hour at 1-min tumbling)
+                    # Keep the last 60 one-minute windows (one hour)
                     self._snapshot.temporal_trend = self._snapshot.temporal_trend[-60:]
 
             elif msg.metric == "conversion_rate":
@@ -116,6 +126,7 @@ class SnapshotService:
             self._snapshot.audiences[msg.audience] = sum(
                 audience == msg.audience for _, audience in self._audience_memberships
             )
+            self._snapshot.data_status = "LIVE"
             self._snapshot.last_updated = datetime.now(timezone.utc)
 
     async def update_alert(self, msg: AlertEvent):
